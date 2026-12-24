@@ -68,6 +68,13 @@ main{padding:18px 0 40px}
 #endModal .card{background:#0f172a;border:1px solid var(--line);border-radius:18px;padding:26px;text-align:center;max-width:360px}
 #endModal h2{margin:0 0 8px}#endModal p{color:#94a3b8;margin:0 0 18px}
 .premove-tag{font-size:12px;color:#93c5fd}
+#turnTag{font-weight:800;color:var(--accent);min-height:20px}
+.clock.turn{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opts{margin:0 0 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.opts summary{cursor:pointer;font-weight:700;color:#cbd5e1}
+.opts-grid{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:flex-end}
+.opts-grid label{font-size:12px;color:#94a3b8;display:flex;flex-direction:column;gap:4px}
+.opts-grid select,.opts-grid button{background:#0f172a;color:#e2e8f0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600}
 </style>
 </head>
 <body>
@@ -79,22 +86,25 @@ main{padding:18px 0 40px}
       <button id="btnCreate">Create Vault</button>
       <input id="codeInput" type="text" maxlength="5" placeholder="VAULT CODE" style="width:110px;text-transform:uppercase"/>
       <button id="btnJoin">Join</button>
-      <select id="tcSelect">
-        <option value="casual">Casual</option>
-        <option value="bullet">Bullet 1+0</option>
-        <option value="blitz3">Blitz 3+2</option>
-        <option value="blitz5">Blitz 5+0</option>
-        <option value="rapid">Rapid 10+0</option>
-        <option value="rapid5">Rapid 10+5</option>
-      </select>
-      <select id="diffSelect"><option value="easy">Bot: Easy</option><option value="medium" selected>Bot: Medium</option><option value="hard">Bot: Hard</option></select>
-      <select id="themeSelect"><option value="classic">Classic</option><option value="blue">Blue</option><option value="gray">Gray</option><option value="purple">Purple</option></select>
-      <button id="btnFlip">Flip</button>
       <button id="btnNew">New</button>
     </div>
   </div>
 </header>
 <main class="wrap">
+  <details class="opts"><summary>Options</summary><div class="opts-grid">
+    <label>Time <select id="tcSelect">
+      <option value="casual">Casual</option>
+      <option value="bullet">Bullet 1+0</option>
+      <option value="blitz3">Blitz 3+2</option>
+      <option value="blitz5">Blitz 5+0</option>
+      <option value="rapid">Rapid 10+0</option>
+      <option value="rapid5">Rapid 10+5</option>
+    </select></label>
+    <label>Bot <select id="diffSelect"><option value="easy" selected>Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+    <label>Board <select id="themeSelect"><option value="classic">Classic</option><option value="blue">Blue</option><option value="gray">Gray</option><option value="purple">Purple</option></select></label>
+    <button id="btnFlip">Flip board</button>
+    <button id="btnClearArrows">Clear arrows</button>
+  </div></details>
   <div class="layout">
     <div class="board-col">
       <div class="clock" id="clockTop"><div><div class="who" id="nameTop">Black</div><div class="captured" id="capTop"></div></div><div class="time" id="timeTop">--:--</div></div>
@@ -106,12 +116,12 @@ main{padding:18px 0 40px}
       <div class="clock" id="clockBottom"><div><div class="who" id="nameBottom">White</div><div class="captured" id="capBottom"></div></div><div class="time" id="timeBottom">--:--</div></div>
     </div>
     <div class="panel">
-      <div id="status">Choose a mode to start.</div>
+      <div id="turnTag"></div>
+      <div id="status">Click a piece, then click where to move.</div>
       <div class="row">
         <button id="btnResign">Resign</button>
         <button id="btnDraw">Draw offer</button>
         <button id="btnTakeback">Takeback</button>
-        <button id="btnClearArrows">Clear arrows</button>
       </div>
       <div class="premove-tag" id="premoveTag"></div>
       <div id="movelist"><table><tbody id="movesBody"></tbody></table></div>
@@ -134,7 +144,7 @@ const THEMES={classic:{l:"#f0d9b5",d:"#b58863"},blue:{l:"#dee3e6",d:"#8ca2ad"},g
 const TC={casual:{base:0,inc:0},bullet:{base:60000,inc:0},blitz3:{base:180000,inc:2000},blitz5:{base:300000,inc:0},rapid:{base:600000,inc:0},rapid5:{base:600000,inc:5000}};
 let game=null, viewGame=null, reviewing=false;
 let mode="bot", playerColor="w", botColor="b", orientation="w";
-let difficulty="medium", tcKey="blitz3", clock=null, increment=0, baseMs=0, clockTimer=null, gameOver=false, resultText="", flagSent=false;
+let difficulty="easy", tcKey="casual", clock=null, increment=0, baseMs=0, clockTimer=null, gameOver=false, resultText="", flagSent=false;
 let selected=null, legalTargets=new Set(), premove=null, lastMove=null, pendingPromo=null;
 let lost={w:[],b:[]}, positions=[], sans=[], posCounts={}, botThinking=false, arrows=[];
 let mqttClient=null, mqttTopic="", pvpRole=null, myName="Player", oppName="Opponent", waiting=false, drawOfferFrom=null, hostColorChoice="w";
@@ -156,16 +166,17 @@ function isPromotion(from,to){const p=game.get(from);if(!p||p.type!=="p")return 
 function activeGame(){return reviewing&&viewGame?viewGame:game;}
 function yourTurn(){return !gameOver && !reviewing && game && game.turn()===playerColor;}
 function setStatus(t){$("status").textContent=t;}
+function turnLabel(){if(!game)return "Choose a mode to start.";if(gameOver)return resultText||"Game over";if(reviewing)return "Reviewing history";if(waiting)return "Waiting for opponent…";if(game.turn()===playerColor)return "Your turn";return mode==="bot"?"Bot thinking…":"Opponent's turn";}
 function showToast(t,showBtns){$("toastText").textContent=t;$("toast").classList.toggle("show",!!showBtns);$("toastYes").style.display=showBtns?"":"none";$("toastNo").style.display=showBtns?"":"none";}
 function sfx(kind){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=sfx.ctx||(sfx.ctx=new C());const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);const now=ctx.currentTime;const map={move:[520,.07,"square"],capture:[180,.14,"sawtooth"],check:[880,.09,"square"],end:[660,.18,"triangle"],low:[1200,.05,"square"]};const [f,d,t]=map[kind]||map.move;o.type=t;o.frequency.setValueAtTime(f,now);g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+d);o.start(now);o.stop(now+d);}catch(e){}}
 function applyTheme(){const t=THEMES[$("themeSelect").value]||THEMES.classic;document.documentElement.style.setProperty("--sq-light",t.l);document.documentElement.style.setProperty("--sq-dark",t.d);render();}
 function newGame(opts){opts=opts||{};game=new Chess();viewGame=null;reviewing=false;gameOver=false;resultText="";flagSent=false;selected=null;legalTargets=new Set();premove=null;pendingPromo=null;lastMove=null;lost={w:[],b:[]};positions=[game.fen()];sans=[];posCounts={};const key=game.fen().split(" ").slice(0,4).join(" ");posCounts[key]=1;botThinking=false;arrows=[];drawOfferFrom=null;$("endModal").classList.remove("show");showToast("",false);difficulty=$("diffSelect").value;const tc=TC[tcKey];baseMs=tc.base;increment=tc.inc;clock=baseMs?{w:baseMs,b:baseMs}:null;if(clockTimer)clearInterval(clockTimer);clockTimer=setInterval(tick,100);updateNames();render();if(mode==="bot"){playerColor="w";botColor="b";orientation="w";setStatus("Your move — good luck.");maybeBot();}else if(mode==="pvp"){setStatus(waiting?"Waiting for opponent…":"Connected.");}else setStatus("Choose a mode to start.");}
-function updateNames(){const topColor=orientation==="w"?"b":"w",botColor2=orientation==="w"?"w":"b";const nameFor=c=>mode==="pvp"?(c===playerColor?myName:oppName):(c===playerColor?"You":"Bot");$("nameTop").textContent=nameFor(topColor);$("nameBottom").textContent=nameFor(botColor2);}
+function updateNames(){const topColor=orientation==="w"?"b":"w",botColor2=orientation==="w"?"w":"b";const nameFor=c=>mode==="pvp"?(c===playerColor?myName:oppName):(c===playerColor?"You":"Bot");const suffix=c=>(mode==="pvp"&&c===playerColor)?" · YOU":"";$("nameTop").textContent=nameFor(topColor)+suffix(topColor);$("nameBottom").textContent=nameFor(botColor2)+suffix(botColor2);}
 function fmt(ms){if(ms==null)return "--:--";const neg=ms<0;ms=Math.abs(ms);const m=Math.floor(ms/60000),s=Math.floor((ms%60000)/1000),d=Math.floor((ms%1000)/100);return (neg?"-":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"."+d;}
 function tick(){if(!clock||gameOver||waiting)return;const side=game.turn();clock[side]-=100;if(clock[side]<=0){clock[side]=0;endGame(side==="w"?"b":"w","time");return;}const el=clock[side];$("time"+(side==="w"?(orientation==="w"?"Bottom":"Top"):orientation==="w"?"Top":"Bottom")).textContent=fmt(el);if(el<10000&&el>0&&Math.floor(el/1000)!==Math.floor((el+100)/1000))sfx("low");}
-function renderClocks(){if(!clock){$("timeTop").textContent="--:--";$("timeBottom").textContent="--:--";return;}const topColor=orientation==="w"?"b":"w",botColor2=orientation==="w"?"w":"b";$("timeTop").textContent=fmt(clock[topColor]);$("timeBottom").textContent=fmt(clock[botColor2]);document.querySelectorAll(".clock").forEach(c=>c.classList.remove("low"));if(clock[topColor]<10000)$("clockTop").classList.add("low");if(clock[botColor2]<10000)$("clockBottom").classList.add("low");}
+function renderClocks(){if(!clock){$("timeTop").textContent="--:--";$("timeBottom").textContent="--:--";document.querySelectorAll(".clock").forEach(c=>c.classList.remove("low","turn"));return;}const topColor=orientation==="w"?"b":"w",botColor2=orientation==="w"?"w":"b";$("timeTop").textContent=fmt(clock[topColor]);$("timeBottom").textContent=fmt(clock[botColor2]);document.querySelectorAll(".clock").forEach(c=>c.classList.remove("low","turn"));if(clock[topColor]<10000)$("clockTop").classList.add("low");if(clock[botColor2]<10000)$("clockBottom").classList.add("low");if(!gameOver&&!reviewing&&game){const side=game.turn();const id=side==="w"?(orientation==="w"?"clockBottom":"clockTop"):(orientation==="w"?"clockTop":"clockBottom");$(id).classList.add("turn");}}
 function renderCaptured(){const glyph=c=>GLYPH[c.type];const topColor=orientation==="w"?"b":"w",botColor2=orientation==="w"?"w":"b";$("capTop").innerHTML=lost[topColor].map(c=>`<span style="color:${c.color==='w'?'#e5e7eb':'#0f172a'}">${glyph(c)}</span>`).join("");$("capBottom").innerHTML=lost[botColor2].map(c=>`<span style="color:${c.color==='w'?'#e5e7eb':'#0f172a'}">${glyph(c)}</span>`).join("");}
-function render(){if(!game)return;const g=activeGame();const checkSq=g.in_check()?findKing(g,g.turn()):null;for(let dr=0;dr<8;dr++)for(let df=0;df<8;df++){const el=sqRefs[dr][df];const c=chessSquare(dr,df);const name=squareName(c.r,c.f);const p=g.get(name);el.className="sq "+((c.r+c.f)%2?"dark":"light")+(p?(p.color==="w"?" white":" black"):"");el.innerHTML="";if(p){const sp=document.createElement("span");sp.className="piece";sp.textContent=GLYPH[p.type];el.appendChild(sp);}if(lastMove&&(lastMove.from===name||lastMove.to===name))el.classList.add("last");if(checkSq===name)el.classList.add("check");if(selected===name)el.classList.add("sel");if(legalTargets.has(name)){const d=document.createElement("span");d.className=g.get(name)?"ring":"dot";el.appendChild(d);}if(c.f===0){const co=document.createElement("span");co.className="coord rank";co.textContent=8-c.r;el.appendChild(co);}if(c.r===7){const co=document.createElement("span");co.className="coord file";co.textContent=FILES[c.f];el.appendChild(co);}}renderCaptured();renderMoves();renderClocks();renderArrows();}
+function render(){if(!game)return;const g=activeGame();const checkSq=g.in_check()?findKing(g,g.turn()):null;for(let dr=0;dr<8;dr++)for(let df=0;df<8;df++){const el=sqRefs[dr][df];const c=chessSquare(dr,df);const name=squareName(c.r,c.f);const p=g.get(name);el.className="sq "+((c.r+c.f)%2?"dark":"light")+(p?(p.color==="w"?" white":" black"):"");el.innerHTML="";if(p){const sp=document.createElement("span");sp.className="piece";sp.textContent=GLYPH[p.type];el.appendChild(sp);}if(lastMove&&(lastMove.from===name||lastMove.to===name))el.classList.add("last");if(checkSq===name)el.classList.add("check");if(selected===name)el.classList.add("sel");if(legalTargets.has(name)){const d=document.createElement("span");d.className=g.get(name)?"ring":"dot";el.appendChild(d);}if(c.f===0){const co=document.createElement("span");co.className="coord rank";co.textContent=8-c.r;el.appendChild(co);}if(c.r===7){const co=document.createElement("span");co.className="coord file";co.textContent=FILES[c.f];el.appendChild(co);}}renderCaptured();renderMoves();renderClocks();$("turnTag").textContent=turnLabel();renderArrows();}
 function findKing(g,color){const b=g.board();for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(p&&p.type==="k"&&p.color===color)return squareName(r,f);}return null;}
 function renderMoves(){const body=$("movesBody");body.innerHTML="";const total=sans.length;for(let i=0;i<total;i+=2){const tr=document.createElement("tr");const num=document.createElement("td");num.className="num";num.textContent=(i/2+1)+".";tr.appendChild(num);for(let j=0;j<2;j++){const idx=i+j;if(idx>=total)break;const td=document.createElement("td");td.textContent=sans[idx];td.dataset.ply=idx;td.onclick=()=>setReview(positions[idx+1]);if(reviewing&&viewGame&&viewGame.fen()===positions[idx+1])td.classList.add("cur");tr.appendChild(td);}body.appendChild(tr);}if(reviewing){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=3;td.textContent="Viewing history — "+(reviewing?"":"");td.style.color="#93c5fd";tr.appendChild(td);body.appendChild(tr);}}
 function setReview(fen){if(!fen)return;viewGame=new Chess(fen);reviewing=true;render();}
@@ -236,8 +247,7 @@ $("toastNo").onclick=()=>{if(mqttClient)mqttClient.publish(mqttTopic,JSON.string
 $("tcSelect").onchange=e=>{tcKey=e.target.value;};
 $("diffSelect").onchange=e=>{difficulty=e.target.value;};
 $("themeSelect").onchange=applyTheme;
-applyTheme();
-setStatus("Choose a mode to start.");
+applyTheme();$("btnBot").click();
 })();
 </script>
 </body>
