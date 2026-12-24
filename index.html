@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CrownVault Chess</title>
+  <meta name="description" content="CrownVault Chess — play, learn, and compete. Engine analysis, puzzles, tournaments, and more." />
+  <link rel="icon" type="image/svg+xml" href="crown.svg" />
+  <link rel="apple-touch-icon" href="crown.svg" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #070b14;
+      color: #e5e7eb;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(1120px, 92%); margin: 0 auto; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(12px);
+      background: rgba(7,11,20,.72);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .brand img { width: 34px; height: 34px; }
+    .brand span { background: linear-gradient(90deg,#fde68a,#f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .links { display: flex; gap: 18px; font-size: 14px; color: #94a3b8; }
+    .links a:hover { color: #fff; }
+    .cta-small { padding: 8px 14px; border-radius: 10px; background: linear-gradient(135deg,#f59e0b,#b45309); color: #1c1005; font-weight: 700; }
+    .hero { padding: 90px 0 70px; text-align: center; position: relative; overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; inset: -20% -10% auto; height: 520px;
+      background: radial-gradient(circle at 50% 0%, rgba(245,158,11,.18), transparent 60%);
+      pointer-events: none;
+    }
+    .hero .wrap { position: relative; }
+    .hero img.logo { width: 92px; height: 92px; filter: drop-shadow(0 18px 40px rgba(245,158,11,.35)); }
+    h1 { font-size: clamp(38px, 7vw, 72px); line-height: 1.02; margin: 22px 0 14px; letter-spacing: -0.02em; }
+    h1 .gold { background: linear-gradient(90deg,#fde68a,#f59e0b,#b45309); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .sub { max-width: 640px; margin: 0 auto 30px; color: #94a3b8; font-size: 18px; }
+    .buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 13px 22px; border-radius: 12px; font-weight: 700; border: 1px solid transparent; }
+    .btn.primary { background: linear-gradient(135deg,#f59e0b,#b45309); color: #1c1005; }
+    .btn.ghost { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.12); color: #e5e7eb; }
+    .btn:hover { transform: translateY(-1px); }
+    section { padding: 70px 0; }
+    .section-title { text-align: center; font-size: 30px; margin: 0 0 10px; }
+    .section-sub { text-align: center; color: #94a3b8; max-width: 620px; margin: 0 auto 44px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card {
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px;
+      padding: 22px;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: rgba(245,158,11,.35); background: rgba(255,255,255,.06); }
+    .card .icon { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(245,158,11,.12); margin-bottom: 14px; }
+    .card h3 { margin: 0 0 8px; font-size: 17px; }
+    .card p { margin: 0; color: #94a3b8; font-size: 14px; }
+    .board {
+      margin: 50px auto 0; width: min(520px, 100%); aspect-ratio: 1; border-radius: 14px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,.1); box-shadow: 0 30px 80px rgba(0,0,0,.5);
+      display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    }
+    .sq { display: flex; align-items: center; justify-content: center; font-size: clamp(22px, 5vw, 40px); }
+    .sq.light { background: #f0d9b5; color: #1c1005; }
+    .sq.dark { background: #b58863; color: #1c1005; }
+    .cta-band { text-align: center; padding: 60px 0; }
+    .cta-band .card { max-width: 720px; margin: 0 auto; }
+    footer { border-top: 1px solid rgba(255,255,255,.06); padding: 26px 0; color: #64748b; font-size: 13px; text-align: center; }
+    @media (max-width: 640px) { .links { display: none; } .hero { padding: 60px 0 50px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#"><img src="crown.svg" alt="CrownVault Chess" /><span>CrownVault Chess</span></a>
+      <nav class="links">
+        <a href="#play">Play</a>
+        <a href="#learn">Learn</a>
+        <a href="#compete">Compete</a>
+        <a class="cta-small" href="#play">Play now</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <img class="logo" src="crown.svg" alt="CrownVault Chess logo" />
+      <h1>Claim your <span class="gold">crown</span> on the board.</h1>
+      <p class="sub">Play lightning-fast chess, train with engine analysis and puzzles, and climb the ranks — all in one vault.</p>
+      <div class="buttons">
+        <a class="btn primary" href="#play">Start playing</a>
+        <a class="btn ghost" href="#learn">Learn chess</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="play">
+    <div class="wrap">
+      <h2 class="section-title">Play</h2>
+      <p class="section-sub">From bullet to classical, with bots that adapt to your style.</p>
+      <div class="grid">
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M6 4h12l-1 16H7L6 4z"/><path d="M9 4a3 3 0 0 1 6 0"/></svg></div><h3>Live chess</h3><p>Real-time games with clocks, premoves, and takebacks.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Puzzle Rush</h3><p>Timed tactical sprints with personal-best tracking.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/></svg></div><h3>Variants</h3><p>Chess960, Crazyhouse, King of the Hill, and custom setups.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2l2.4 6.9H21l-5.4 4 2 7-5.6-4-5.6 4 2-7L3 8.9h6.6z"/></svg></div><h3>Bot matches</h3><p>Coach bots with adjustable aggression and opening variety.</p></div>
+      </div>
+      <div class="board" aria-hidden="true">
+        <div class="sq light">♜</div><div class="sq dark">♞</div><div class="sq light">♝</div><div class="sq dark">♛</div><div class="sq light">♚</div><div class="sq dark">♝</div><div class="sq light">♞</div><div class="sq dark">♜</div>
+        <div class="sq dark">♟</div><div class="sq light">♟</div><div class="sq dark">♟</div><div class="sq light">♟</div><div class="sq dark">♟</div><div class="sq light">♟</div><div class="sq dark">♟</div><div class="sq light">♟</div>
+        <div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div>
+        <div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div>
+        <div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div>
+        <div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div><div class="sq dark"></div><div class="sq light"></div>
+        <div class="sq light">♙</div><div class="sq dark">♙</div><div class="sq light">♙</div><div class="sq dark">♙</div><div class="sq light">♙</div><div class="sq dark">♙</div><div class="sq light">♙</div><div class="sq dark">♙</div>
+        <div class="sq dark">♖</div><div class="sq light">♘</div><div class="sq dark">♗</div><div class="sq light">♕</div><div class="sq dark">♔</div><div class="sq light">♗</div><div class="sq dark">♘</div><div class="sq light">♖</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="learn">
+    <div class="wrap">
+      <h2 class="section-title">Learn</h2>
+      <p class="section-sub">Engine analysis, openings, endgames, and tactics that actually stick.</p>
+      <div class="grid">
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></div><h3>Engine analysis</h3><p>Live evaluation, blunder labels, and move-by-move review.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M4 19V5"/><path d="M4 5h16l-3 4 3 4H4"/></svg></div><h3>Opening explorer</h3><p>Master games, win rates, and a personal repertoire trainer.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8v8H8z"/></svg></div><h3>Endgame trainer</h3><p>Tablebase lookups and drills for common theoretical endings.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 3-2 5-2 8H7c0-3-2-5-2-8a7 7 0 0 1 7-7z"/><path d="M9 21h6"/></svg></div><h3>Tactics</h3><p>Theme-based puzzles with adaptive daily queues.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compete">
+    <div class="wrap">
+      <h2 class="section-title">Compete</h2>
+      <p class="section-sub">Clubs, tournaments, leaderboards, and a community that plays serious chess.</p>
+      <div class="grid">
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3"/></svg></div><h3>Tournaments</h3><p>Swiss, arena, and team events with live standings.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M14 20c0-2 2-4 4-4s4 1.5 4 4"/></svg></div><h3>Clubs & leagues</h3><p>Private rooms, rosters, and seasonal leaderboards.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M12 2l2.4 6.9H21l-5.4 4 2 7-5.6-4-5.6 4 2-7L3 8.9h6.6z"/></svg></div><h3>Ratings</h3><p>Separate ratings per time control with full history charts.</p></div>
+        <div class="card"><div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></div><h3>Spectating</h3><p>Watch live games, broadcasts, and tournament multi-boards.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="wrap">
+      <div class="card">
+        <h2 class="section-title" style="margin-bottom:8px">Ready to take the crown?</h2>
+        <p class="section-sub" style="margin-bottom:22px">Create a free account and play your first game in seconds.</p>
+        <div class="buttons">
+          <a class="btn primary" href="#play">Play now</a>
+          <a class="btn ghost" href="#learn">Start learning</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">© CrownVault Chess. Built for players who want more.</div>
+  </footer>
+</body>
+</html>
